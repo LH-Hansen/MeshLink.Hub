@@ -1,0 +1,6 @@
+@MeshLink.Hub_HostAddress = http://localhost:5269
+
+GET {{MeshLink.Hub_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
