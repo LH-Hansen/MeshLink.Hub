@@ -8,7 +8,10 @@ namespace MeshLink.Hub.Services;
 public class MqttService(
     IConfiguration config,
     ILogger<MqttService> logger,
-    PairingService pairingService) : BackgroundService
+    PairingService pairingService,
+    DeviceService deviceService,
+    CommandService commandService,
+    ConfigurationService configurationService) : BackgroundService
 {
     private readonly IMqttClient _client =
         new MqttClientFactory().CreateMqttClient();
@@ -41,8 +44,10 @@ public class MqttService(
             logger.LogInformation(
                 "Received [{Topic}]: {Payload}", topic, payload);
 
-            if (topic.StartsWith("meshlink/v1/pairing/"))
+            if (topic.StartsWith("meshlink/v1/pairing/") || topic.StartsWith("meshlink/v1/devices/"))
+            {
                 _messages.Writer.TryWrite((topic, payload));
+            }
 
             return Task.CompletedTask;
         };
@@ -72,19 +77,44 @@ public class MqttService(
                 {
                     try
                     {
-                        var response = await pairingService.HandleAsync(
-                            message.Topic, message.Payload);
-
-                        if (response.HasValue)
+                        if (message.Topic.StartsWith("meshlink/v1/pairing/"))
                         {
-                            await PublishAsync(
-                                response.Value.Topic,
-                                response.Value.Payload);
+                            var response = await pairingService.HandleAsync(
+                                message.Topic,
+                                message.Payload);
+
+                            if (response.HasValue)
+                            {
+                                await PublishAsync(
+                                    response.Value.Topic,
+                                    response.Value.Payload);
+                            }
+                        }
+                        else if (message.Topic.StartsWith("meshlink/v1/devices/"))
+                        {
+                            if (message.Topic.EndsWith("/config_ack"))
+                            {
+                                await configurationService.HandleAcknowledgmentAsync(
+                                    message.Topic,
+                                    message.Payload);
+                            }
+                            else if (message.Topic.EndsWith("/ack"))
+                            {
+                                commandService.HandleAcknowledgment(
+                                    message.Topic,
+                                    message.Payload);
+                            }
+                            else
+                            {
+                                await deviceService.HandleAsync(
+                                    message.Topic,
+                                    message.Payload);
+                            }
                         }
                     }
                     catch (Exception ex)
                     {
-                        logger.LogWarning(ex, "Pairing message failed");
+                        logger.LogWarning(ex, "Message processing failed");
                     }
                 }
             }
@@ -100,11 +130,15 @@ public class MqttService(
         }
     }
 
-    public async Task PublishAsync(string topic, string payload)
+    public async Task PublishAsync(
+    string topic,
+    string payload,
+    bool retained = false)
     {
         var message = new MqttApplicationMessageBuilder()
             .WithTopic(topic)
             .WithPayload(payload)
+            .WithRetainFlag(retained)
             .WithQualityOfServiceLevel(
                 MqttQualityOfServiceLevel.AtLeastOnce)
             .Build();

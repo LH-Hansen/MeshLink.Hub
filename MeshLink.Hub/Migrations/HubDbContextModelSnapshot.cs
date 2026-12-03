@@ -59,6 +59,12 @@ namespace MeshLink.Hub.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("AppliedConfigRevision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ConfigRevision")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("FirmwareVersion")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -66,6 +72,9 @@ namespace MeshLink.Hub.Migrations
                     b.Property<string>("HardwareId")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool?>("IsOnline")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("LastSeen")
                         .HasColumnType("TEXT");
@@ -81,6 +90,9 @@ namespace MeshLink.Hub.Migrations
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("ReportInterval")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -93,6 +105,26 @@ namespace MeshLink.Hub.Migrations
                     b.ToTable("Devices");
                 });
 
+            modelBuilder.Entity("MeshLink.Hub.Models.DeviceState", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("DeviceId", "Key");
+
+                    b.ToTable("DeviceStates");
+                });
+
             modelBuilder.Entity("MeshLink.Hub.Models.Capability", b =>
                 {
                     b.HasOne("MeshLink.Hub.Models.Device", null)
@@ -102,9 +134,20 @@ namespace MeshLink.Hub.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MeshLink.Hub.Models.DeviceState", b =>
+                {
+                    b.HasOne("MeshLink.Hub.Models.Device", null)
+                        .WithMany("States")
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MeshLink.Hub.Models.Device", b =>
                 {
                     b.Navigation("Capabilities");
+
+                    b.Navigation("States");
                 });
 #pragma warning restore 612, 618
         }

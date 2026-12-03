@@ -14,4 +14,14 @@ public class Device
     public DateTime? LastSeen { get; set; }
 
     public List<Capability> Capabilities { get; set; } = [];
+
+    public bool? IsOnline { get; set; }
+
+    public List<DeviceState> States { get; set; } = [];
+
+    public int ReportInterval { get; set; } = 5000;
+
+    public int ConfigRevision { get; set; }
+
+    public int? AppliedConfigRevision { get; set; }
 }

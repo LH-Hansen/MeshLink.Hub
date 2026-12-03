@@ -188,7 +188,7 @@ public class PairingService(
                 name = device.Name,
                 config = new
                 {
-                    reportInterval = 5000
+                    reportInterval = device.ReportInterval
                 }
             }));
     }
